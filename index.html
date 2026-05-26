@@ -384,7 +384,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible {
 .preco-bloco { display:flex; align-items:baseline; gap:.4rem; flex-wrap:wrap; margin-bottom:.1rem }
 .preco-riscado { font-size:.75rem; color:var(--cinza); text-decoration:line-through }
 .preco-atual { font-size:1.05rem; font-weight:700 }
-.parcela { display:block; font-size:.68rem; color:var(--cinza); margin-top:.1rem }
 
 /* ── CARD LISTA ── */
 .card-lista {
@@ -543,7 +542,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible {
 .modal-desc { font-size:.84rem; color:var(--cinza); line-height:1.7; margin-bottom:1.1rem }
 .modal-preco-bloco { margin-bottom:1.2rem }
 .preco-modal { font-size:1.6rem; font-weight:700; display:block }
-.parcela-modal { font-size:.8rem; color:var(--cinza) }
 .opcao-grupo { margin-bottom:1.1rem }
 .opcao-grupo>label { display:block; font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; margin-bottom:.55rem; color:var(--off) }
 .qtd-grupo { display:flex; align-items:center; gap:1.2rem }
@@ -945,8 +943,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible {
     <div class="footer-col">
       <h5>Empresa</h5>
       <ul>
-        <li><a href="#" onclick="abrirPagina('sobre');return false;">Sobre Nós</a></li>
-        <li><a href="#" onclick="abrirPagina('termos');return false;">Termos de Uso</a></li>
+        <li><a href="#" onclick="abrirPagina('ovSobre');return false;">Sobre Nós</a></li>
+        <li><a href="#" onclick="abrirPagina('ovTermos');return false;">Termos de Uso</a></li>
       </ul>
     </div>
 
@@ -966,8 +964,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible {
   <div class="footer-rodape container">
     <p id="elCopyright"></p>
     <div class="footer-links">
-      <a href="#" onclick="abrirPagina('sobre');return false;">Sobre Nós</a>
-      <a href="#" onclick="abrirPagina('termos');return false;">Termos de Uso</a>
+      <a href="#" onclick="abrirPagina('ovSobre');return false;">Sobre Nós</a>
+      <a href="#" onclick="abrirPagina('ovTermos');return false;">Termos de Uso</a>
     </div>
   </div>
 </footer>
@@ -1026,7 +1024,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible {
         <div class="modal-preco-bloco">
           <s id="mPrecoAnt" class="preco-riscado" style="display:none"></s>
           <span id="mPreco" class="preco-modal"></span>
-          <span id="mParcela" class="parcela-modal"></span>
         </div>
         <div class="opcao-grupo">
           <label>Cor: <strong id="mCorNome"></strong></label>
@@ -1052,6 +1049,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible {
             <i class="fas fa-heart"></i>
           </button>
         </div>
+        <button class="btn-wpp w100" onclick="comprarAgora()">
+          <i class="fas fa-bolt"></i> Comprar Agora
+        </button>
         <div class="garantias">
           <span><i class="fas fa-undo"></i> Troca em 3 dias</span>
           <span><i class="fas fa-shield-halved"></i> Compra segura</span>
@@ -1121,6 +1121,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible {
           <div class="resumo-linha">
             <span>Subtotal</span>
             <span id="resumoSub">R$ 0,00</span>
+          </div>
+          <div class="resumo-linha">
+            <span>Taxa de entrega</span>
+            <span>R$ 10,00</span>
           </div>
           <div class="resumo-total">
             <span>Total</span>
@@ -1735,7 +1739,7 @@ function cardHTML(p) {
         <div class="lista-tam">${p.tamanhos.slice(0, 6).map(t => `<span>${t}</span>`).join('')}</div>
       </div>
       <div class="card-lista-acoes">
-        <div class="lista-preco">${precos}<small class="parcela">3x de R$ ${f(p.preco / 3)}</small></div>
+        <div class="lista-preco">${precos}</div>
         <button class="btn-prim" onclick="event.stopPropagation(); abrirProduto(${p.id})">
           Ver Produto
         </button>
@@ -1771,7 +1775,6 @@ function cardHTML(p) {
       <div class="preco-bloco">
         ${precos}
       </div>
-      <small class="parcela">3x de R$ ${f(p.preco / 3)} s/juros</small>
     </div>
   </article>`;
 }
@@ -1866,7 +1869,6 @@ function abrirProduto(id) {
   setText('mDesc',    p.descricao || '');
   setText('qtdVal',   '1');
   setText('mPreco',   `R$ ${f(p.preco)}`);
-  setText('mParcela', `ou 3x de R$ ${f(p.preco / 3)} s/juros`);
   setText('mCorNome', c0.nome);
 
   const badgeEl = document.getElementById('mBadge');
@@ -1942,6 +1944,23 @@ function adicionarCarrinho() {
   salvarCarrinho();
   fecharModal2('ovProduto');
   toast(`✓ ${prodAtual.nome} adicionado ao carrinho!`);
+}
+
+function comprarAgora() {
+  if (!prodAtual) return;
+  const cor  = prodAtual.cores[corAtual] || prodAtual.cores[0];
+  const tam  = document.querySelector('.tam.ativo')?.textContent || prodAtual.tamanhos?.[0] || '';
+  const item = {
+    id: prodAtual.id, nome: prodAtual.nome, preco: prodAtual.preco,
+    foto: cor.foto, cor: cor.nome, tam, qtd: qtdAtual
+  };
+  const ex = carrinho.find(c => c.id === item.id && c.cor === item.cor && c.tam === item.tam);
+  if (ex) ex.qtd += item.qtd; else carrinho.push(item);
+  salvarCarrinho();
+  fecharModal2('ovProduto');
+  renderResumo();
+  document.getElementById('pixChave').value = CONFIG.pixChave;
+  abrirPagina('ovCheckout');
 }
 
 // ── Favoritos ─────────────────────────────────────────────────
@@ -2071,8 +2090,9 @@ function renderResumo() {
     </div>`).join('');
 
   const sub = totalCart();
+  const entrega = 10;
   setText('resumoSub',   `R$ ${f(sub)}`);
-  setText('resumoTotal', `R$ ${f(sub)}`);
+  setText('resumoTotal', `R$ ${f(sub + entrega)}`);
 }
 
 function copiarPix() {
@@ -2101,7 +2121,7 @@ function finalizarPedido() {
     msg += `   Tamanho: ${it.tam} | Cor: ${it.cor} | Qtd: ${it.qtd}\n`;
     msg += `   Valor: R$ ${f(it.preco * it.qtd)}\n`;
   });
-  msg += `${'─'.repeat(20)}\n*💰 Total: R$ ${f(totalCart())}*\n\n`;
+  msg += `${'─'.repeat(20)}\nSubtotal: R$ ${f(totalCart())}\nTaxa de entrega: R$ 10,00\n*💰 Total: R$ ${f(totalCart() + 10)}*\n\n`;
   msg += `*Pagamento:* PIX _(comprovante em seguida)_ ✅`;
 
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
